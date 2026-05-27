@@ -1,0 +1,64 @@
+<html>
+    <body>
+        <h1>Cadastrar Campus</h1>
+        <form action="/cadastrarCampus" method="POST">
+            <label for="nome">Nome:</label>
+            <input type="text" id="nome" name="nome" required><br><br>
+
+            <label for="universidade">Universidade:</label>
+            <input type="text" id="universidade" name="universidade" required><br><br>
+
+            <label for="endereco">Endereço:</label>
+            <input type="text" id="endereco" name="endereco" required><br><br>
+
+            <label for="qtdAlunos">Quantidade de Alunos:</label>
+            <input type="number" id="qtdAlunos" name="qtdAlunos" required><br><br>
+
+            <button type="submit">Cadastrar</button>
+        </form>
+
+        <h1>Listar Campus</h1>
+        <button onclick="listarCampi()">Listar Campi</button>
+        <div id="campi"></div>
+
+        <script>
+            function listarCampi() {
+                fetch('/listarCampi')
+                    .then(response => response.json())
+                    .then(data => {
+                        const campiDiv = document.getElementById('campi');
+                        campiDiv.innerHTML = '';
+                        data.forEach(campus => {
+                            const campusInfo = document.createElement('p');
+                            campusInfo.textContent = `Nome: ${campus.nome}, Universidade: ${campus.universidade}, Endereço: ${campus.endereco}, Quantidade de Alunos: ${campus.qtdAlunos}`;
+                            campiDiv.appendChild(campusInfo);
+                        });
+                    })
+                    .catch(error => console.error('Erro ao listar campi:', error));
+            }
+        </script>
+
+        <h1>Deletar Campus</h1>
+        <form action="/deletarCampus" method="POST">
+            <label for="universidade">Universidade:</label>
+            <input type="text" id="universidade" name="universidade" required><br><br>
+            <button type="submit">Deletar</button>
+        </form>
+
+        <h1>Atualizar Campus</h1>
+        <form action="/atualizarCampus" method="POST">
+            <label for="universidade">Universidade:</label>
+            <input type="text" id="universidade" name="universidade" required><br><br>
+            <label for="novaUniversidade">Nova Universidade:</label>
+            <input type="text" id="novaUniversidade" name="novaUniversidade" required><br><br>
+            <label for="novaQtdAlunos">Nova Quantidade de Alunos:</label>
+            <input type="number" id="novaQtdAlunos" name="novaQtdAlunos" required><br><br>
+            <label for="novoNome">Novo Nome:</label>
+            <input type="text" id="novoNome" name="novoNome" required><br><br>
+            <button type="submit">Atualizar</button>
+        </form>
+    </body>
+
+
+
+</html>

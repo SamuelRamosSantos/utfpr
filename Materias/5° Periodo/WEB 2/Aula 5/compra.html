@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Realizar Compra</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            max-width: 900px;
+            margin-top: 16px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+        }
+
+        input, select, button {
+            padding: 8px;
+            margin-top: 6px;
+        }
+
+        .acoes {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .total {
+            margin-top: 16px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Realizar Compra</h1>
+
+    <form action="/realizarCompra" method="post" id="formCompra">
+        <label for="pessoaId">Pessoa:</label>
+        <br>
+        <select name="pessoaId" id="pessoaId" required>
+            <option value="">Selecione uma pessoa</option>
+        </select>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Preco unitario</th>
+                    <th>Quantidade</th>
+                    <th>Subtotal</th>
+                    <th>Acao</th>
+                </tr>
+            </thead>
+            <tbody id="itensCompra"></tbody>
+        </table>
+
+        <div class="acoes">
+            <button type="button" id="adicionarItem">Adicionar item</button>
+            <button type="submit">Finalizar compra</button>
+        </div>
+
+        <div class="total">Total da compra: <span id="valorTotal">R$ 0,00</span></div>
+    </form>
+
+    <p><a href="/cadastro">Voltar para cadastro</a></p>
+    <p><a href="/listarCompras">Listar compras</a></p>
+
+    <script>
+        const pessoaSelect = document.getElementById("pessoaId");
+        const itensCompra = document.getElementById("itensCompra");
+        const valorTotal = document.getElementById("valorTotal");
+        const adicionarItemBtn = document.getElementById("adicionarItem");
+        let produtos = [];
+
+        function formatarMoeda(valor) {
+            return valor.toLocaleString("pt-BR", {
+                style: "currency",
+                currency: "BRL"
+            });
+        }
+
+        function montarOpcoesProduto() {
+            return `
+                <option value="">Selecione um produto</option>
+                ${produtos.map((produto) => `
+                    <option value="${produto.id}">
+                        ${produto.nome} - ${formatarMoeda(Number(produto.preco))}
+                    </option>
+                `).join("")}
+            `;
+        }
+
+        function atualizarTotais() {
+            let totalCompra = 0;
+            const linhas = itensCompra.querySelectorAll("tr");
+
+            linhas.forEach((linha) => {
+                const produtoSelect = linha.querySelector(".produto-select");
+                const quantidadeInput = linha.querySelector(".quantidade-input");
+                const subtotalCell = linha.querySelector(".subtotal-item");
+
+                const produtoSelecionado = produtos.find((produto) => produto.id === Number(produtoSelect.value));
+                const preco = produtoSelecionado ? Number(produtoSelecionado.preco) : 0;
+                const quantidade = Number(quantidadeInput.value) || 0;
+                const subtotal = preco * quantidade;
+
+                subtotalCell.textContent = formatarMoeda(subtotal);
+                linha.querySelector(".valor-unitario").textContent = formatarMoeda(preco);
+                totalCompra += subtotal;
+            });
+
+            valorTotal.textContent = formatarMoeda(totalCompra);
+        }
+
+        function criarLinhaItem() {
+            const linha = document.createElement("tr");
+            linha.innerHTML = `
+                <td>
+                    <select name="produtoId" class="produto-select" required>
+                        ${montarOpcoesProduto()}
+                    </select>
+                </td>
+                <td class="valor-unitario">R$ 0,00</td>
+                <td>
+                    <input
+                        type="number"
+                        name="quantidade"
+                        class="quantidade-input"
+                        min="1"
+                        value="1"
+                        required
+                    >
+                </td>
+                <td class="subtotal-item">R$ 0,00</td>
+                <td>
+                    <button type="button" class="remover-item">Remover</button>
+                </td>
+            `;
+
+            linha.querySelector(".produto-select").addEventListener("change", atualizarTotais);
+            linha.querySelector(".quantidade-input").addEventListener("input", atualizarTotais);
+            linha.querySelector(".remover-item").addEventListener("click", () => {
+                linha.remove();
+                atualizarTotais();
+            });
+
+            itensCompra.appendChild(linha);
+            atualizarTotais();
+        }
+
+        async function carregarDados() {
+            const [resPessoas, resProdutos] = await Promise.all([
+                fetch("/pessoas"),
+                fetch("/produtos")
+            ]);
+
+            const pessoas = await resPessoas.json();
+            produtos = await resProdutos.json();
+
+            pessoas.forEach((pessoa) => {
+                const option = document.createElement("option");
+                option.value = pessoa.id;
+                option.textContent = `${pessoa.id} - ${pessoa.nome}`;
+                pessoaSelect.appendChild(option);
+            });
+
+            criarLinhaItem();
+        }
+
+        adicionarItemBtn.addEventListener("click", criarLinhaItem);
+        carregarDados();
+    </script>
+</body>
+</html>
